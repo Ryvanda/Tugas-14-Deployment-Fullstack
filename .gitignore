@@ -24,3 +24,5 @@ bukti-screenshots/
 # OS & temporary tooling files
 .DS_Store
 .playwright-mcp/
+
+!Laporan_*.pdf
