@@ -13,11 +13,10 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        secret:
-          configService.get<string>('JWT_SECRET') ||
-          'ryco-spices-dev-fallback-secret',
+        secret: configService.getOrThrow<string>('JWT_SECRET'),
         signOptions: {
-          expiresIn: (configService.get<string>('JWT_EXPIRES_IN') || '1h') as any,
+          expiresIn: (configService.get<string>('JWT_EXPIRES_IN') ||
+            '1h') as any,
         },
       }),
     }),

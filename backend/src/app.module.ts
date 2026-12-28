@@ -4,37 +4,44 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
-import { SampleRequest } from './sample-requests/entities/sample-request.entity';
+import { validateEnv } from './config/env.validation';
+import { buildDataSourceOptions } from './database/data-source';
+import { HealthController } from './health/health.controller';
 import { SampleRequestsModule } from './sample-requests/sample-requests.module';
-import { Supply } from './supplies/entities/supply.entity';
 import { SuppliesModule } from './supplies/supplies.module';
-import { User } from './users/entities/user.entity';
 import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validateEnv,
     }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60000,
-        limit: 60,
-      },
-    ]),
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => [
+        {
+          ttl: Number(config.get<string>('THROTTLE_TTL_MS') || 60000),
+          limit: Number(config.get<string>('THROTTLE_LIMIT') || 60),
+        },
+      ],
+    }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get<string>('DB_HOST') || 'localhost',
-        port: Number(config.get<string>('DB_PORT') || 5432),
-        username: config.get<string>('DB_USERNAME') || 'postgres',
-        password: config.get<string>('DB_PASSWORD') || undefined,
-        database: config.get<string>('DB_NAME') || 'ryco_ops_db',
-        entities: [User, Supply, SampleRequest],
-        synchronize: true,
-      }),
+      useFactory: (config: ConfigService) =>
+        buildDataSourceOptions({
+          NODE_ENV: config.get<string>('NODE_ENV'),
+          DATABASE_URL: config.get<string>('DATABASE_URL'),
+          DB_HOST: config.get<string>('DB_HOST'),
+          DB_PORT: config.get<string>('DB_PORT'),
+          DB_USERNAME: config.get<string>('DB_USERNAME'),
+          DB_PASSWORD: config.get<string>('DB_PASSWORD'),
+          DB_NAME: config.get<string>('DB_NAME'),
+          DB_SSL: config.get<string>('DB_SSL'),
+          DB_SYNCHRONIZE: config.get<string>('DB_SYNCHRONIZE'),
+        }),
     }),
     UsersModule,
     AuthModule,
@@ -42,5 +49,6 @@ import { UsersModule } from './users/users.module';
     SampleRequestsModule,
     AiModule,
   ],
+  controllers: [HealthController],
 })
 export class AppModule {}

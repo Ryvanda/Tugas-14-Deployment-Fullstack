@@ -1,6 +1,5 @@
 import 'dotenv/config';
 import * as bcrypt from 'bcrypt';
-import { DataSource } from 'typeorm';
 import {
   SampleCourier,
   SampleRequest,
@@ -12,18 +11,10 @@ import {
   SupplyStatus,
 } from '../supplies/entities/supply.entity';
 import { StaffDepartment, User } from '../users/entities/user.entity';
+import { AppDataSource } from './data-source';
 
 async function seed() {
-  const dataSource = new DataSource({
-    type: 'postgres',
-    host: process.env.DB_HOST || 'localhost',
-    port: Number(process.env.DB_PORT || 5432),
-    username: process.env.DB_USERNAME || 'postgres',
-    password: process.env.DB_PASSWORD || undefined,
-    database: process.env.DB_NAME || 'ryco_ops_db',
-    entities: [User, Supply, SampleRequest],
-    synchronize: true,
-  });
+  const dataSource = AppDataSource;
 
   await dataSource.initialize();
 
